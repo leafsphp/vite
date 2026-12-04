@@ -99,6 +99,11 @@ class Vite
     protected static $resetsInWorker = false;
 
     /**
+     * Whether the nonce was generated here, and so gets replaced on every worker request
+     */
+    protected static $rotatesNonce = false;
+
+    /**
      * Forget what belongs to the request that just ended.
      * A worker keeps this class in memory, so the next visitor would see it.
      */
@@ -108,6 +113,11 @@ class Vite
         // started or stopped since the last request
         static::$preloadedAssets = [];
         static::$hotServerResponds = null;
+
+        // a nonce is only worth anything if no two responses share it
+        if (static::$rotatesNonce) {
+            static::$nonce = Str::random(40);
+        }
     }
 
     /**
@@ -154,6 +164,10 @@ class Vite
      */
     public static function useCspNonce($nonce = null)
     {
+        // a nonce Vite generated is replaced on every worker request; one you pass in is yours to manage
+        static::$rotatesNonce = $nonce === null;
+        static::resetInWorker();
+
         return static::$nonce = $nonce ?? Str::random(40);
     }
 

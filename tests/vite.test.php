@@ -200,6 +200,23 @@ test('resetRequestState forgets the last page\'s preloads and keeps the manifest
     expect($manifests)->not->toBe([]);
 });
 
+test('a nonce Vite generated is replaced between worker requests', function () {
+    $first = Vite::useCspNonce();
+
+    Vite::resetRequestState();
+
+    expect(Vite::cspNonce())->toBeString()->not->toBe($first);
+    expect(strlen(Vite::cspNonce()))->toBe(40);
+});
+
+test('a nonce you pass in stays until you change it', function () {
+    Vite::useCspNonce('my-own-nonce');
+
+    Vite::resetRequestState();
+
+    expect(Vite::cspNonce())->toBe('my-own-nonce');
+});
+
 test('useManifestFilename reads an alternative manifest file', function () {
     file_put_contents(SANDBOX . '/build/custom.json', json_encode(APP_JS_MANIFEST));
 
