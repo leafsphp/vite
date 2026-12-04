@@ -94,6 +94,41 @@ class Vite
     }
 
     /**
+     * Whether the per-request reset has been registered with a worker
+     */
+    protected static $resetsInWorker = false;
+
+    /**
+     * Forget what belongs to the request that just ended.
+     * A worker keeps this class in memory, so the next visitor would see it.
+     */
+    public static function resetRequestState(): void
+    {
+        // preloads are reported per page, and the dev server may have
+        // started or stopped since the last request
+        static::$preloadedAssets = [];
+        static::$hotServerResponds = null;
+    }
+
+    /**
+     * In a worker, have Leaf call resetRequestState() before every request
+     */
+    protected static function resetInWorker(): void
+    {
+        if (static::$resetsInWorker) {
+            return;
+        }
+
+        static::$resetsInWorker = true;
+
+        if (\defined('LEAF_WORKER') && \LEAF_WORKER && \method_exists('Leaf\App', 'onWorkerRequest')) {
+            \Leaf\App::onWorkerRequest(function () {
+                static::resetRequestState();
+            });
+        }
+    }
+
+    /**
      * Get the preloaded assets.
      * @return array
      */
@@ -696,6 +731,8 @@ class Vite
      */
     public static function isRunningHot()
     {
+        static::resetInWorker();
+
         if (!is_file(static::hotFile())) {
             return false;
         }

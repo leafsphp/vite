@@ -188,6 +188,18 @@ test('preloaded assets are tracked by url', function () {
     expect(array_keys(Vite::preloadedAssets()))->toContain('/assets/assets/app.abc123.js');
 });
 
+test('resetRequestState forgets the last page\'s preloads and keeps the manifest in memory', function () {
+    manifest(APP_JS_MANIFEST);
+
+    Vite::build('app.js');
+    Vite::resetRequestState();
+
+    $manifests = (new ReflectionClass(Vite::class))->getStaticPropertyValue('manifests');
+
+    expect(Vite::preloadedAssets())->toBe([]);
+    expect($manifests)->not->toBe([]);
+});
+
 test('useManifestFilename reads an alternative manifest file', function () {
     file_put_contents(SANDBOX . '/build/custom.json', json_encode(APP_JS_MANIFEST));
 
